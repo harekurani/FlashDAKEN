@@ -593,30 +593,36 @@
                 <span>★ リザルト (RESULT)</span>
             </div>
             <div class="p-4 sm:p-5 flex flex-col gap-3">
-                <!-- スクショ保存対象エリア -->
-                <div id="result-capture-area" class="bg-[#0b101e] border-2 border-black p-5 flex flex-col items-center gap-3 text-center">
-                    <div id="result-new-best" class="hidden w-full text-center">
-                        <svg width="210" height="32" viewBox="0 0 210 32" class="inline-block" xmlns="http://www.w3.org/2000/svg">
-                            <rect x="2" y="2" width="206" height="28" rx="14" fill="rgba(255,215,0,0.18)" stroke="#ffd700" stroke-width="2" />
-                            <text x="105" y="16" fill="#ffd700" font-family="Arial, sans-serif" font-size="13" font-weight="900" letter-spacing="1.5" text-anchor="middle" dominant-baseline="central">★ NEW RECORD ★</text>
-                        </svg>
+                <!-- スクショ保存対象エリア（レトロ・ブラウザゲーム風） -->
+                <div id="result-capture-area" class="bg-[#e4e1d9] border-t-4 border-l-4 border-r-4 border-b-4 border-t-white border-l-white border-r-[#555555] border-b-[#555555] p-0 flex flex-col items-center text-center">
+                    <div class="w-full flash-titlebar px-3 py-1.5 flex items-center justify-between text-xs font-bold">
+                        <span>★ フラッシュ打鍵 - 結果発表</span>
+                        <span class="bg-[#d4d0c8] text-black px-1.5 py-0 border border-black text-[10px]">RESULT</span>
                     </div>
-                    <div>
-                        <h2 class="font-display text-3xl font-black text-white tracking-wider">RESULT</h2>
-                        <p id="res-mode-label" class="text-xs text-slate-300 font-bold mt-1">1P / 2〜3鍵 / 皿含む / 10問</p>
-                    </div>
-                    <div class="w-full bg-[#111827] border border-slate-700 py-4 px-3 flex flex-col items-center justify-center min-h-[96px]">
-                        <span class="text-[10px] font-bold text-slate-400 tracking-widest mb-1">CLEAR TIME</span>
-                        <span id="res-time" class="font-display text-4xl font-black text-[#00f3ff] leading-none text-center">0.000s</span>
-                    </div>
-                    <div class="w-full grid grid-cols-2 gap-2.5">
-                        <div class="bg-[#111827] border border-slate-700 py-3 px-2 flex flex-col items-center justify-center">
-                            <span class="text-[10px] font-bold text-slate-400 tracking-wider mb-1">AVG / QUESTION</span>
-                            <span id="res-avg" class="font-display text-lg font-black text-white leading-none">0 ms</span>
+                    <div class="w-full p-4 flex flex-col items-center gap-3">
+                        <div id="result-new-best" class="hidden w-full text-center">
+                            <svg width="210" height="30" viewBox="0 0 210 30" class="inline-block" xmlns="http://www.w3.org/2000/svg">
+                                <rect x="1" y="1" width="208" height="28" fill="#ffff00" stroke="#000000" stroke-width="2" />
+                                <text x="105" y="15" fill="#cc0000" font-family="MS PGothic, Arial, sans-serif" font-size="13" font-weight="900" letter-spacing="1.5" text-anchor="middle" dominant-baseline="central">★ NEW RECORD ★</text>
+                            </svg>
                         </div>
-                        <div class="bg-[#111827] border border-slate-700 py-3 px-2 flex flex-col items-center justify-center">
-                            <span class="text-[10px] font-bold text-slate-400 tracking-wider mb-1">MISS INPUTS</span>
-                            <span id="res-miss" class="font-display text-lg font-black text-[#ff007f] leading-none">0</span>
+                        <div>
+                            <h2 class="text-2xl font-black text-[#000080] tracking-wider" style="text-shadow: 1px 1px 0 #ffffff;">RESULT</h2>
+                            <p id="res-mode-label" class="text-xs text-gray-900 font-bold mt-1">1P / 2〜3鍵 / 皿含む / 10問</p>
+                        </div>
+                        <div class="w-full flash-inset py-4 px-3 flex flex-col items-center justify-center min-h-[92px]">
+                            <span class="text-[10px] font-bold text-gray-700 tracking-widest mb-1">CLEAR TIME</span>
+                            <span id="res-time" class="font-display text-4xl font-black text-[#000080] leading-none text-center">0.000s</span>
+                        </div>
+                        <div class="w-full grid grid-cols-2 gap-2.5">
+                            <div class="flash-inset py-3 px-2 flex flex-col items-center justify-center">
+                                <span class="text-[10px] font-bold text-gray-700 tracking-wider mb-1">AVG / QUESTION</span>
+                                <span id="res-avg" class="font-display text-lg font-black text-black leading-none">0 ms</span>
+                            </div>
+                            <div class="flash-inset py-3 px-2 flex flex-col items-center justify-center">
+                                <span class="text-[10px] font-bold text-gray-700 tracking-wider mb-1">MISS INPUTS</span>
+                                <span id="res-miss" class="font-display text-lg font-black text-[#cc0000] leading-none">0</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1291,7 +1297,7 @@
                 try {
                     el.btnScreenshot.innerHTML = '保存中...';
                     const canvas = await html2canvas(el.resultCaptureArea, {
-                        backgroundColor: '#0b101e',
+                        backgroundColor: '#e4e1d9',
                         scale: 2
                     });
                     const link = document.createElement('a');
