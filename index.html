@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>フラッシュ打鍵</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Orbitron', 'sans-serif']
+                    },
+                    colors: {
+                        cabinetDark: '#070a12',
+                        cabinetPanel: '#0f1626',
+                        neonCyan: '#00f3ff',
+                        neonMagenta: '#ff007f',
+                        neonGold: '#ffd700'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #c8c4bc;
+            background-image:
+                linear-gradient(45deg, rgba(0, 0, 0, 0.04) 25%, transparent 25%),
+                linear-gradient(-45deg, rgba(0, 0, 0, 0.04) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, rgba(0, 0, 0, 0.04) 75%),
+                linear-gradient(-45deg, transparent 75%, rgba(0, 0, 0, 0.04) 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+            color: #111827;
+            font-family: "MS PGothic", "Hiragino Kaku Gothic ProN", "Meiryo", Inter, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        /* 2000年代ブラウザゲーム風：角丸なし・ベベル立体枠 */
+        .flash-panel {
+            background: #e4e1d9;
+            border-top: 3px solid #ffffff;
+            border-left: 3px solid #ffffff;
+            border-right: 3px solid #555555;
+            border-bottom: 3px solid #555555;
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35);
+            color: #111827;
+        }
+        .flash-titlebar {
+            background: linear-gradient(90deg, #000080 0%, #1084d0 100%);
+            color: #ffffff;
+            border-bottom: 2px solid #000000;
+        }
+        .flash-inset {
+            background: #ffffff;
+            border-top: 2px solid #555555;
+            border-left: 2px solid #555555;
+            border-right: 2px solid #ffffff;
+            border-bottom: 2px solid #ffffff;
+        }
+        .flash-btn {
+            border-top: 2px solid #ffffff;
+            border-left: 2px solid #ffffff;
+            border-right: 2px solid #404040;
+            border-bottom: 2px solid #404040;
+            box-shadow: 1px 1px 0 #000000;
+            transition: none;
+        }
+        .flash-btn:active {
+            border-top: 2px solid #404040;
+            border-left: 2px solid #404040;
+            border-right: 2px solid #ffffff;
+            border-bottom: 2px solid #ffffff;
+            transform: translate(1px, 1px);
+            box-shadow: none;
+        }
+
+        .neon-text-cyan {
+            text-shadow: 1px 1px 0 #000000;
+        }
+        .neon-text-gold {
+            text-shadow: 1px 1px 0 #000000;
+        }
+
+        /* ターンテーブル（皿） */
+        .turntable {
+            position: relative;
+            border-radius: 50%;
+            background: radial-gradient(circle, #111111 0%, #111111 58%, #444444 74%, #c0c0c0 90%, #808080 100%);
+            border: 3px solid #000000;
+            box-shadow: 3px 3px 0 #000000;
+            transition: none;
+        }
+        .turntable::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 36%;
+            height: 36%;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            background: #ffd700;
+            border: 3px solid #000000;
+            box-shadow: none;
+        }
+        .turntable.is-pressed {
+            transform: translate(2px, 2px);
+            background: #ffd700;
+            box-shadow: none;
+        }
+
+        /* 鍵盤（本家風・縦長7列） */
+        .iidx-key {
+            position: relative;
+            border-radius: 0;
+            transition: none;
+            cursor: pointer;
+        }
+        .key-white {
+            background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 65%, #cbd5e1 100%);
+            color: #000000;
+            border: 2px solid #000000;
+            border-top-color: #ffffff;
+            border-left-color: #ffffff;
+        }
+        .key-black {
+            background: linear-gradient(180deg, #475569 0%, #1e293b 65%, #0f172a 100%);
+            color: #ffffff;
+            border: 2px solid #000000;
+            border-top-color: #64748b;
+            border-left-color: #64748b;
+        }
+        .iidx-key.is-pressed {
+            transform: translateY(2px);
+        }
+        .key-white.is-pressed {
+            background: #ffff00;
+            color: #000000;
+        }
+        .key-black.is-pressed {
+            background: #ffcc00;
+            color: #000000;
+        }
+
+        /* レーン（本家 IIDX 風：一体型フレーム＋赤判定ライン＋小節線） */
+        .lane-frame {
+            background: #141414;
+            border: 3px solid #555555;
+            border-top-color: #888888;
+            border-left-color: #888888;
+            box-shadow: 4px 4px 0 #000000;
+        }
+        .lane-bg {
+            background-color: #030712;
+            background-image: linear-gradient(
+                to bottom,
+                transparent 0%,
+                transparent 49%,
+                rgba(255, 255, 255, 0.14) 50%,
+                transparent 51%,
+                transparent 100%
+            );
+            background-size: 100% 50%;
+            border-top: 2px solid #000000;
+            border-left: 2px solid #666666;
+            border-right: 2px solid #666666;
+            border-bottom: 5px solid #ff002b;
+            box-shadow: inset 0 0 12px #000000;
+            position: relative;
+        }
+        .lane-cell {
+            border-right: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        .lane-cell:last-child {
+            border-right: none;
+        }
+        .lane-cell-white {
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .lane-cell-black {
+            background: rgba(0, 0, 0, 0.35);
+        }
+
+        /* ノーツバー（本家風の横長・薄型バー） */
+        .note-bar {
+            opacity: 0;
+            visibility: hidden;
+            border-radius: 0 !important;
+        }
+        .note-bar.is-active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .note-bar-white {
+            background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 70%, #7dd3fc 100%);
+            border: 1px solid #000000;
+            box-shadow: 0 0 6px rgba(255, 255, 255, 0.85);
+        }
+        .note-bar-black {
+            background: linear-gradient(180deg, #60a5fa 0%, #2563eb 70%, #1d4ed8 100%);
+            border: 1px solid #000000;
+            box-shadow: 0 0 6px rgba(59, 130, 246, 0.9);
+        }
+        .note-bar-scratch {
+            background: linear-gradient(180deg, #fda4af 0%, #ff0033 70%, #99001f 100%);
+            border: 1px solid #000000;
+            box-shadow: 0 0 6px rgba(255, 0, 51, 0.9);
+        }
+
+        /* 正解フラッシュ */
+        @keyframes flash-correct {
+            0% { background-color: rgba(0, 243, 255, 0.25); }
+            100% { background-color: transparent; }
+        }
+        .animate-flash-correct {
+            animation: flash-correct 0.2s ease-out;
+        }
+
+        /* キーコンフィグ待機点滅 */
+        @keyframes config-waiting {
+            0%, 100% {
+                box-shadow: 0 0 18px rgba(255, 0, 127, 0.9), inset 0 0 14px rgba(255, 0, 127, 0.6);
+                border-color: #ff007f;
+                filter: brightness(1.2);
+            }
+            50% {
+                box-shadow: 0 0 8px rgba(255, 0, 127, 0.4), inset 0 0 4px rgba(255, 0, 127, 0.2);
+                border-color: #ff80bf;
+                filter: brightness(0.95);
+            }
+        }
+        .is-waiting {
+            animation: config-waiting 0.65s ease-in-out infinite !important;
+            background: linear-gradient(180deg, #ff80bf 0%, #ff007f 100%) !important;
+            color: #ffffff !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between overflow-x-hidden">
+
+    <!-- 正解時の画面フラッシュ -->
+    <div id="flash-overlay" class="fixed inset-0 pointer-events-none z-40"></div>
+
+    <!-- タイトル画面 -->
+    <div id="title-screen" class="fixed inset-0 z-40 flex flex-col items-center justify-center bg-black/60 p-4 overflow-y-auto">
+        <div class="w-full max-w-2xl flash-panel p-0 text-center flex flex-col items-center">
+            <div class="w-full flash-titlebar px-3 py-1.5 flex items-center justify-between text-xs font-bold">
+                <span>★ フラッシュ打鍵 - [起動画面]</span>
+                <span class="bg-[#d4d0c8] text-black px-1.5 py-0 border border-black text-[10px]">Ver 1.0</span>
+            </div>
+
+            <div class="w-full p-5 sm:p-7 flex flex-col items-center gap-5">
+                <div class="flex flex-col items-center gap-2">
+                    <span class="px-2 py-0.5 text-[10px] font-bold tracking-widest bg-yellow-300 text-black border border-black">7KEYS + SCRATCH</span>
+                    <h1 class="text-3xl sm:text-5xl font-black tracking-wider text-[#000080] leading-tight" style="text-shadow: 2px 2px 0 #ffffff;">
+                        フラッシュ打鍵
+                    </h1>
+                    <p class="text-xs sm:text-sm text-gray-800 font-bold">
+                        レーンに表示される同時押しを早押しで入力しよう！
+                    </p>
+                </div>
+
+                <!-- 設定パネル（タイトル画面内） -->
+                <div class="w-full bg-[#d4d0c8] border-2 border-t-[#555] border-l-[#555] border-r-white border-b-white p-3.5 sm:p-4 text-left">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <!-- サイド -->
+                        <div class="flex flex-col gap-1.5">
+                            <span class="text-gray-900 font-bold tracking-wider uppercase text-[10px]">■ サイド (SIDE)</span>
+                            <div class="flex border border-black bg-[#b8b4ac] p-0.5 gap-0.5">
+                                <button type="button" data-side="1P" class="side-btn flex-1 py-1.5 font-bold">1P (左皿)</button>
+                                <button type="button" data-side="2P" class="side-btn flex-1 py-1.5 font-bold">2P (右皿)</button>
+                            </div>
+                        </div>
+
+                        <!-- 同時押し数 -->
+                        <div class="flex flex-col gap-1.5">
+                            <span class="text-gray-900 font-bold tracking-wider uppercase text-[10px]">■ 同時押し数 (MIN 〜 MAX)</span>
+                            <div class="flex items-center gap-1.5">
+                                <select id="select-notes-min" aria-label="最小同時押し数" class="flex-1 bg-white border-2 border-t-[#555] border-l-[#555] border-r-white border-b-white px-2 py-1 text-xs font-bold text-[#000080] cursor-pointer">
+                                    <option value="1">1</option>
+                                    <option value="2" selected>2</option>
+                                    <option value="3">3</option>
+                                    <option value="4">4</option>
+                                    <option value="5">5</option>
+                                    <option value="6">6</option>
+                                    <option value="7">7</option>
+                                </select>
+                                <span class="text-gray-900 font-bold">〜</span>
+                                <select id="select-notes-max" aria-label="最大同時押し数" class="flex-1 bg-white border-2 border-t-[#555] border-l-[#555] border-r-white border-b-white px-2 py-1 text-xs font-bold text-[#000080] cursor-pointer">
+                                    <option value="1">1</option>
+                                    <option value="2">2</option>
+                                    <option value="3" selected>3</option>
+                                    <option value="4">4</option>
+                                    <option value="5">5</option>
+                                    <option value="6">6</option>
+                                    <option value="7">7</option>
+                                </select>
+                                <span class="text-gray-900 font-bold text-[11px]">個</span>
+                            </div>
+                        </div>
+
+                        <!-- スクラッチ -->
+                        <div class="flex flex-col gap-1.5">
+                            <span class="text-gray-900 font-bold tracking-wider uppercase text-[10px]">■ スクラッチ (SCRATCH)</span>
+                            <div class="flex border border-black bg-[#b8b4ac] p-0.5 gap-0.5">
+                                <button type="button" data-scratch="include" class="scratch-btn flex-1 py-1.5 font-bold">含む</button>
+                                <button type="button" data-scratch="exclude" class="scratch-btn flex-1 py-1.5 font-bold">なし</button>
+                                <button type="button" data-scratch="require" class="scratch-btn flex-1 py-1.5 font-bold">必須</button>
+                            </div>
+                        </div>
+
+                        <!-- 問題数 -->
+                        <div class="flex flex-col gap-1.5">
+                            <span class="text-gray-900 font-bold tracking-wider uppercase text-[10px]">■ 問題数 (QUESTIONS)</span>
+                            <div class="flex border border-black bg-[#b8b4ac] p-0.5 gap-0.5">
+                                <button type="button" data-count="10" class="count-btn flex-1 py-1.5 font-bold">10問</button>
+                                <button type="button" data-count="20" class="count-btn flex-1 py-1.5 font-bold">20問</button>
+                                <button type="button" data-count="30" class="count-btn flex-1 py-1.5 font-bold">30問</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="w-full max-w-md flex flex-col gap-2.5">
+                    <button type="button" id="btn-title-start" class="flash-btn w-full py-3 font-black text-base tracking-widest text-white bg-[#008000] hover:bg-[#009900]">
+                        ▶ ゲームスタート
+                    </button>
+                    <button type="button" id="btn-title-config" class="flash-btn w-full py-2 text-xs font-bold bg-[#d4d0c8] hover:bg-[#e8e5dd] text-black">
+                        ⌨ キー設定 (KEY CONFIG)
+                    </button>
+                </div>
+
+                <p class="text-[11px] text-gray-700 font-bold">※ [Enter] キーでもスタートできます</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ヘッダー（タイトルとサウンドのみ） -->
+    <header class="w-full max-w-5xl px-4 py-2 flex items-center justify-between gap-2 flash-titlebar sticky top-0 z-30">
+        <div class="flex items-center gap-2">
+            <div>
+                <h1 class="text-base sm:text-lg font-black tracking-wider text-white leading-tight">
+                    フラッシュ打鍵
+                </h1>
+                <p class="text-[10px] text-cyan-100 tracking-wide">7KEYS + SCRATCH 同時押し早押しゲーム</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button type="button" id="btn-to-title" class="flash-btn px-3 py-1 text-xs font-bold bg-[#d4d0c8] hover:bg-[#e8e5dd] text-black">
+                タイトルへ戻る
+            </button>
+            <button type="button" id="btn-sound" class="flash-btn px-3 py-1 text-xs font-bold bg-[#d4d0c8] hover:bg-[#e8e5dd] flex items-center gap-1 text-black" title="効果音 ON/OFF">
+                <span id="sound-icon">🔊</span>
+                <span class="hidden sm:inline">SOUND</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="w-full max-w-5xl px-3 sm:px-4 py-4 flex-1 flex flex-col gap-3">
+
+        <!-- ステータスバー -->
+        <section class="w-full grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div class="flash-panel p-2 flex flex-col items-center">
+                <span class="text-[10px] text-gray-700 uppercase font-bold tracking-wider">PROGRESS</span>
+                <span id="stat-progress" class="font-display text-lg sm:text-xl font-black text-black">0 <span class="text-sm text-gray-500">/ 10</span></span>
+            </div>
+            <div class="flash-panel p-2 flex flex-col items-center">
+                <span class="text-[10px] text-gray-700 uppercase font-bold tracking-wider">TIME</span>
+                <span id="stat-time" class="font-display text-lg sm:text-xl font-black text-[#000080]">0.000<span class="text-xs ml-0.5">s</span></span>
+            </div>
+            <div class="flash-panel p-2 flex flex-col items-center">
+                <span class="text-[10px] text-gray-700 uppercase font-bold tracking-wider">MISS</span>
+                <span id="stat-miss" class="font-display text-lg sm:text-xl font-black text-[#cc0000]">0</span>
+            </div>
+            <div class="flash-panel p-2 flex flex-col items-center">
+                <span class="text-[10px] text-gray-700 uppercase font-bold tracking-wider">BEST (MODE)</span>
+                <span id="stat-best" class="font-display text-lg sm:text-xl font-black text-[#804000]">--.--</span>
+            </div>
+        </section>
+
+        <!-- ゲームエリア -->
+        <section class="w-full relative flash-panel p-3 sm:p-5 overflow-hidden">
+            <!-- カウントダウン／スタートオーバーレイ -->
+            <div id="game-overlay" class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#e4e1d9]/92 p-4 text-center">
+                <div id="countdown-number" class="hidden font-display text-7xl sm:text-8xl font-black text-[#000080] leading-none" style="text-shadow: 3px 3px 0 #ffffff;">3</div>
+                <div id="start-prompt" class="flex flex-col items-center gap-3">
+                    <p class="text-gray-900 text-sm sm:text-base font-bold">
+                        レーンに表示されたノーツを<span class="text-[#cc0000] font-black">完全一致</span>で同時押し！
+                    </p>
+                    <button type="button" id="btn-start" class="flash-btn px-10 py-3 font-black text-lg tracking-widest text-white bg-[#008000] hover:bg-[#009900]">
+                        ▶ START
+                    </button>
+                    <p class="text-[11px] text-gray-800 font-bold">
+                        または <kbd class="px-1.5 py-0.5 bg-white text-black border border-gray-600 shadow-sm">Enter</kbd> キーでスタート
+                    </p>
+                </div>
+            </div>
+
+            <!-- デッキ（1P/2Pで左右反転） -->
+            <div class="w-full flex flex-col items-center">
+                <div id="deck-layout" class="w-full max-w-3xl lane-frame p-2 sm:p-3 flex flex-row items-stretch justify-center gap-0">
+
+                    <!-- スクラッチユニット -->
+                    <div class="flex flex-col items-center justify-between gap-2 w-20 sm:w-24 md:w-28 shrink-0">
+                        <!-- 皿レーン -->
+                        <div class="w-full h-44 sm:h-52 lane-bg flex flex-col items-center justify-between pt-2 pb-10 sm:pb-12 px-0.5">
+                            <span class="text-[10px] font-bold text-red-400 tracking-widest">SCR</span>
+                            <div id="note-scratch" class="note-bar w-full h-3.5 sm:h-4 note-bar-scratch"></div>
+                        </div>
+                        <!-- 皿本体（入力時のみ光る） -->
+                        <div class="w-full flex items-center justify-center py-1">
+                            <button type="button" id="pad-scratch" class="turntable w-20 h-20 sm:w-24 sm:h-24 md:w-24 md:h-24 flex items-center justify-center focus:outline-none">
+                                <span id="label-scratch" class="relative z-10 text-[10px] sm:text-xs font-bold px-1.5 py-0.5 bg-black text-yellow-300 border border-yellow-400">L-SHF</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 7鍵盤ユニット -->
+                    <div class="flex-1 flex flex-col gap-2">
+                        <!-- 鍵盤レーン（7レーンにノーツを1列だけ配置） -->
+                        <div class="w-full h-44 sm:h-52 lane-bg grid grid-cols-7 px-0 border-l-0">
+                            <div class="lane-cell lane-cell-white h-full flex flex-col items-center justify-between pt-2 pb-10 sm:pb-12 px-0.5">
+                                <span class="text-[11px] font-bold text-white">1</span>
+                                <div id="note-1" class="note-bar w-full h-3.5 sm:h-4 note-bar-white"></div>
+                            </div>
+                            <div class="lane-cell lane-cell-black h-full flex flex-col items-center justify-between pt-2 pb-10 sm:pb-12 px-0.5">
+                                <span class="text-[11px] font-bold text-cyan-300">2</span>
+                                <div id="note-2" class="note-bar w-full h-3.5 sm:h-4 note-bar-black"></div>
+                            </div>
+                            <div class="lane-cell lane-cell-white h-full flex flex-col items-center justify-between pt-2 pb-10 sm:pb-12 px-0.5">
+                                <span class="text-[11px] font-bold text-white">3</span>
+                                <div id="note-3" class="note-bar w-full h-3.5 sm:h-4 note-bar-white"></div>
+                            </div>
+                            <div class="lane-cell lane-cell-black h-full flex flex-col items-center justify-between pt-2 pb-10 sm:pb-12 px-0.5">
+                                <span class="text-[11px] font-bold text-cyan-300">4</span>
+                                <div id="note-4" class="note-bar w-full h-3.5 sm:h-4 note-bar-black"></div>
+                            </div>
+                            <div class="lane-cell lane-cell-white h-full flex flex-col items-center justify-between pt-2 pb-10 sm:pb-12 px-0.5">
+                                <span class="text-[11px] font-bold text-white">5</span>
+                                <div id="note-5" class="note-bar w-full h-3.5 sm:h-4 note-bar-white"></div>
+                            </div>
+                            <div class="lane-cell lane-cell-black h-full flex flex-col items-center justify-between pt-2 pb-10 sm:pb-12 px-0.5">
+                                <span class="text-[11px] font-bold text-cyan-300">6</span>
+                                <div id="note-6" class="note-bar w-full h-3.5 sm:h-4 note-bar-black"></div>
+                            </div>
+                            <div class="lane-cell lane-cell-white h-full flex flex-col items-center justify-between pt-2 pb-10 sm:pb-12 px-0.5">
+                                <span class="text-[11px] font-bold text-white">7</span>
+                                <div id="note-7" class="note-bar w-full h-3.5 sm:h-4 note-bar-white"></div>
+                            </div>
+                        </div>
+
+                        <!-- 鍵盤本体（レーン直下に並ぶ本家風縦長7列） -->
+                        <div class="w-full h-24 sm:h-28 bg-[#333333] border-2 border-black p-1 grid grid-cols-7 gap-0.5 items-stretch">
+                            <button type="button" id="pad-1" class="iidx-key key-white h-full flex flex-col items-center justify-end pb-1.5">
+                                <span class="text-[9px] text-gray-700 font-bold leading-none mb-0.5">1</span>
+                                <span id="label-1" class="text-[10px] sm:text-xs font-black leading-none">S</span>
+                            </button>
+                            <button type="button" id="pad-2" class="iidx-key key-black h-[88%] self-start flex flex-col items-center justify-end pb-1.5">
+                                <span class="text-[9px] text-gray-300 font-bold leading-none mb-0.5">2</span>
+                                <span id="label-2" class="text-[10px] sm:text-xs font-black leading-none">E</span>
+                            </button>
+                            <button type="button" id="pad-3" class="iidx-key key-white h-full flex flex-col items-center justify-end pb-1.5">
+                                <span class="text-[9px] text-gray-700 font-bold leading-none mb-0.5">3</span>
+                                <span id="label-3" class="text-[10px] sm:text-xs font-black leading-none">D</span>
+                            </button>
+                            <button type="button" id="pad-4" class="iidx-key key-black h-[88%] self-start flex flex-col items-center justify-end pb-1.5">
+                                <span class="text-[9px] text-gray-300 font-bold leading-none mb-0.5">4</span>
+                                <span id="label-4" class="text-[10px] sm:text-xs font-black leading-none">F</span>
+                            </button>
+                            <button type="button" id="pad-5" class="iidx-key key-white h-full flex flex-col items-center justify-end pb-1.5">
+                                <span class="text-[9px] text-gray-700 font-bold leading-none mb-0.5">5</span>
+                                <span id="label-5" class="text-[10px] sm:text-xs font-black leading-none">SPC</span>
+                            </button>
+                            <button type="button" id="pad-6" class="iidx-key key-black h-[88%] self-start flex flex-col items-center justify-end pb-1.5">
+                                <span class="text-[9px] text-gray-300 font-bold leading-none mb-0.5">6</span>
+                                <span id="label-6" class="text-[10px] sm:text-xs font-black leading-none">J</span>
+                            </button>
+                            <button type="button" id="pad-7" class="iidx-key key-white h-full flex flex-col items-center justify-end pb-1.5">
+                                <span class="text-[9px] text-gray-700 font-bold leading-none mb-0.5">7</span>
+                                <span id="label-7" class="text-[10px] sm:text-xs font-black leading-none">K</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- フッター -->
+    <footer class="w-full max-w-5xl px-4 py-3 text-center text-[11px] text-slate-400">
+        フラッシュ打鍵 — GitHub Pages 対応（設定・ベスト記録はブラウザに自動保存）
+    </footer>
+
+    <!-- キーコンフィグ モーダル -->
+    <div id="config-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-3 sm:p-4">
+        <div class="w-full max-w-2xl bg-cabinetPanel border border-slate-700 rounded-2xl p-4 sm:p-6 shadow-[0_0_50px_rgba(0,0,0,0.9)]">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
+                <div class="flex items-center gap-2">
+                    <h2 class="font-display text-base sm:text-lg font-bold text-neonCyan tracking-wider neon-text-cyan">KEY CONFIG</h2>
+                    <span id="config-side-badge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">1P</span>
+                </div>
+                <button type="button" id="btn-close-config" class="text-slate-400 hover:text-white text-2xl leading-none px-1">&times;</button>
+            </div>
+
+            <p id="config-guide-text" class="text-xs text-slate-300 mb-4 text-center">
+                割り当てを変更したい<span class="text-neonCyan font-bold">鍵盤または皿</span>をクリックし、設定したいキーを押してください（<kbd class="px-1 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px]">Esc</kbd> でキャンセル）。
+            </p>
+
+            <div class="bg-cabinetDark border-2 border-slate-800 rounded-2xl p-3 sm:p-5 mb-4">
+                <div id="config-deck-layout" class="w-full flex flex-row items-center justify-center gap-3 sm:gap-6">
+                    <!-- 皿 -->
+                    <div class="flex flex-col items-center gap-1.5 w-24 sm:w-28 shrink-0">
+                        <span class="text-[10px] font-bold text-neonMagenta tracking-wider">SCRATCH</span>
+                        <button type="button" id="cfg-pad-scratch" class="turntable w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center focus:outline-none cursor-pointer">
+                            <span id="cfg-label-scratch" class="relative z-10 font-display text-xs sm:text-sm font-black px-2 py-1 rounded bg-black/80 text-neonMagenta border border-neonMagenta/60 shadow">L-SHF</span>
+                        </button>
+                    </div>
+
+                    <!-- 7鍵盤 -->
+                    <div class="flex-1 max-w-md flex flex-col justify-between gap-2 h-28 sm:h-32">
+                        <div class="grid grid-cols-7 gap-1 sm:gap-1.5 h-[46%]">
+                            <div></div>
+                            <button type="button" id="cfg-pad-2" class="iidx-key key-black flex flex-col items-center justify-center">
+                                <span class="text-[9px] text-slate-400 font-bold leading-none mb-0.5">2</span>
+                                <span id="cfg-label-2" class="font-display text-xs sm:text-sm font-black leading-none">E</span>
+                            </button>
+                            <div></div>
+                            <button type="button" id="cfg-pad-4" class="iidx-key key-black flex flex-col items-center justify-center">
+                                <span class="text-[9px] text-slate-400 font-bold leading-none mb-0.5">4</span>
+                                <span id="cfg-label-4" class="font-display text-xs sm:text-sm font-black leading-none">F</span>
+                            </button>
+                            <div></div>
+                            <button type="button" id="cfg-pad-6" class="iidx-key key-black flex flex-col items-center justify-center">
+                                <span class="text-[9px] text-slate-400 font-bold leading-none mb-0.5">6</span>
+                                <span id="cfg-label-6" class="font-display text-xs sm:text-sm font-black leading-none">J</span>
+                            </button>
+                            <div></div>
+                        </div>
+                        <div class="grid grid-cols-7 gap-1 sm:gap-1.5 h-[46%]">
+                            <button type="button" id="cfg-pad-1" class="iidx-key key-white flex flex-col items-center justify-center">
+                                <span class="text-[9px] text-slate-500 font-bold leading-none mb-0.5">1</span>
+                                <span id="cfg-label-1" class="font-display text-xs sm:text-sm font-black leading-none">S</span>
+                            </button>
+                            <div></div>
+                            <button type="button" id="cfg-pad-3" class="iidx-key key-white flex flex-col items-center justify-center">
+                                <span class="text-[9px] text-slate-500 font-bold leading-none mb-0.5">3</span>
+                                <span id="cfg-label-3" class="font-display text-xs sm:text-sm font-black leading-none">D</span>
+                            </button>
+                            <div></div>
+                            <button type="button" id="cfg-pad-5" class="iidx-key key-white flex flex-col items-center justify-center">
+                                <span class="text-[9px] text-slate-500 font-bold leading-none mb-0.5">5</span>
+                                <span id="cfg-label-5" class="font-display text-xs sm:text-sm font-black leading-none">SPC</span>
+                            </button>
+                            <div></div>
+                            <button type="button" id="cfg-pad-7" class="iidx-key key-white flex flex-col items-center justify-center">
+                                <span class="text-[9px] text-slate-500 font-bold leading-none mb-0.5">7</span>
+                                <span id="cfg-label-7" class="font-display text-xs sm:text-sm font-black leading-none">K</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
+                <button type="button" id="btn-reset-config" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white border border-slate-700 hover:bg-slate-800 transition">
+                    初期設定に戻す
+                </button>
+                <button type="button" id="btn-done-config" class="px-6 py-2 rounded-lg text-xs font-bold bg-neonCyan text-slate-950 hover:bg-cyan-300 transition shadow-[0_0_12px_rgba(0,243,255,0.4)]">
+                    完了
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- リザルト モーダル -->
+    <div id="result-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+        <div id="result-card" class="w-full max-w-sm flash-panel p-0 text-center">
+            <div class="w-full flash-titlebar px-3 py-1 flex items-center justify-between text-xs font-bold">
+                <span>RESULT</span>
+                <span class="text-[10px]">結果発表</span>
+            </div>
+            <div class="p-4">
+                <!-- スクリーンショット保存対象エリア -->
+                <div id="result-capture-area" class="bg-[#0b101e] border-2 border-black p-4 mb-4">
+                    <div id="result-new-best" class="hidden w-full text-center mb-2">
+                        <svg class="inline-block align-middle" width="168" height="28" viewBox="0 0 168 28" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NEW RECORD">
+                            <rect x="1" y="1" width="166" height="26" rx="13" fill="rgba(255, 215, 0, 0.2)" stroke="#ffd700" stroke-width="1.5" />
+                            <text x="84" y="14" text-anchor="middle" dominant-baseline="central" fill="#ffd700" font-family="Orbitron, Inter, sans-serif" font-size="11" font-weight="700" letter-spacing="1.2">★ NEW RECORD ★</text>
+                        </svg>
+                    </div>
+                    <h2 class="font-display text-2xl font-black text-white neon-text-cyan mb-1">RESULT</h2>
+                    <p id="res-mode-label" class="text-[11px] text-slate-300 font-semibold mb-4 tracking-wide"></p>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="col-span-2 bg-slate-950/90 border border-slate-700 p-3 flex flex-col items-center justify-center min-h-[88px]">
+                            <div class="text-[10px] text-slate-400 uppercase font-bold mb-1">CLEAR TIME</div>
+                            <div id="res-time" class="w-full text-center font-display text-3xl font-black text-neonCyan leading-none py-1">0.000s</div>
+                        </div>
+                        <div class="bg-slate-950/90 border border-slate-700 p-3 flex flex-col items-center justify-center min-h-[68px]">
+                            <div class="text-[10px] text-slate-400 uppercase font-bold mb-1">AVG / QUESTION</div>
+                            <div id="res-avg" class="w-full text-center font-display text-lg font-bold text-white leading-none py-0.5">0 ms</div>
+                        </div>
+                        <div class="bg-slate-950/90 border border-slate-700 p-3 flex flex-col items-center justify-center min-h-[68px]">
+                            <div class="text-[10px] text-slate-400 uppercase font-bold mb-1">MISS INPUTS</div>
+                            <div id="res-miss" class="w-full text-center font-display text-lg font-bold text-neonMagenta leading-none py-0.5">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <button type="button" id="btn-screenshot" class="flash-btn w-full py-2 font-bold text-xs tracking-wider text-black bg-[#ffd700] hover:bg-[#ffe44d] flex items-center justify-center gap-2">
+                        📸 リザルトを画像で保存 (PNG)
+                    </button>
+                    <button type="button" id="btn-retry" class="flash-btn w-full py-2.5 font-display font-black tracking-wider text-white bg-[#008000] hover:bg-[#009900]">
+                        RETRY (Enter)
+                    </button>
+                    <button type="button" id="btn-result-close" class="flash-btn w-full py-2 text-xs font-bold text-black bg-[#d4d0c8] hover:bg-[#e8e5dd]">
+                        タイトル画面へ戻る
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            const ALL_INPUTS = ['scratch', '1', '2', '3', '4', '5', '6', '7'];
+            const KEYS_ONLY = ['1', '2', '3', '4', '5', '6', '7'];
+            const STORAGE_KEY_CONFIG = 'iidx_trainer_keyconfig_v1';
+            const STORAGE_KEY_SETTINGS = 'iidx_trainer_settings_v1';
+            const STORAGE_KEY_BEST = 'iidx_trainer_best_v1';
+
+            const DEFAULT_KEY_MAP = {
+                scratch: 'ShiftLeft',
+                '1': 'KeyS',
+                '2': 'KeyE',
+                '3': 'KeyD',
+                '4': 'KeyF',
+                '5': 'Space',
+                '6': 'KeyJ',
+                '7': 'KeyK'
+            };
+
+            const state = {
+                phase: 'idle', // 'idle' | 'countdown' | 'playing' | 'result'
+                side: '1P',
+                notesMin: 2,
+                notesMax: 3,
+                scratchMode: 'include', // 'include' | 'exclude' | 'require'
+                totalQuestions: 10,
+                soundEnabled: true,
+
+                keyMap: { ...DEFAULT_KEY_MAP },
+                bestScores: {},
+
+                currentQuestion: 0,
+                targetSet: new Set(),
+                prevTargetKey: '',
+                pressedSet: new Set(),
+                missCount: 0,
+                startTime: 0,
+                timerRafId: null,
+                countdownTimer: null,
+                waitingConfigInput: null
+            };
+
+            // Web Audio API
+            let audioCtx = null;
+            function ensureAudio() {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) audioCtx = new AudioContext();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+            }
+
+            function playTone(freq, type = 'sine', duration = 0.08, volume = 0.15) {
+                if (!state.soundEnabled) return;
+                try {
+                    ensureAudio();
+                    if (!audioCtx) return;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + duration);
+                } catch (_) {}
+            }
+
+            const sfx = {
+                countdown: () => playTone(660, 'triangle', 0.12, 0.14),
+                go: () => {
+                    playTone(880, 'triangle', 0.18, 0.18);
+                    setTimeout(() => playTone(1320, 'sine', 0.25, 0.15), 40);
+                },
+                correct: () => {
+                    playTone(1046.5, 'sine', 0.07, 0.16);
+                    setTimeout(() => playTone(1567.98, 'triangle', 0.09, 0.12), 25);
+                },
+                clear: () => {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+                        setTimeout(() => playTone(f, 'triangle', 0.25, 0.14), i * 65);
+                    });
+                },
+                tap: () => playTone(220, 'square', 0.025, 0.03)
+            };
+
+            const el = {
+                titleScreen: document.getElementById('title-screen'),
+                btnTitleStart: document.getElementById('btn-title-start'),
+                btnTitleConfig: document.getElementById('btn-title-config'),
+                btnToTitle: document.getElementById('btn-to-title'),
+                btnSound: document.getElementById('btn-sound'),
+                soundIcon: document.getElementById('sound-icon'),
+
+                selectNotesMin: document.getElementById('select-notes-min'),
+                selectNotesMax: document.getElementById('select-notes-max'),
+
+                deckLayout: document.getElementById('deck-layout'),
+                configDeckLayout: document.getElementById('config-deck-layout'),
+                configSideBadge: document.getElementById('config-side-badge'),
+                configGuideText: document.getElementById('config-guide-text'),
+
+                overlay: document.getElementById('game-overlay'),
+                countdownNum: document.getElementById('countdown-number'),
+                startPrompt: document.getElementById('start-prompt'),
+                btnStart: document.getElementById('btn-start'),
+                flashOverlay: document.getElementById('flash-overlay'),
+
+                statProgress: document.getElementById('stat-progress'),
+                statTime: document.getElementById('stat-time'),
+                statMiss: document.getElementById('stat-miss'),
+                statBest: document.getElementById('stat-best'),
+
+                configModal: document.getElementById('config-modal'),
+                btnCloseConfig: document.getElementById('btn-close-config'),
+                btnDoneConfig: document.getElementById('btn-done-config'),
+                btnResetConfig: document.getElementById('btn-reset-config'),
+
+                resultModal: document.getElementById('result-modal'),
+                resultCard: document.getElementById('result-card'),
+                resultCaptureArea: document.getElementById('result-capture-area'),
+                resultNewBest: document.getElementById('result-new-best'),
+                resModeLabel: document.getElementById('res-mode-label'),
+                resTime: document.getElementById('res-time'),
+                resAvg: document.getElementById('res-avg'),
+                resMiss: document.getElementById('res-miss'),
+                btnScreenshot: document.getElementById('btn-screenshot'),
+                btnRetry: document.getElementById('btn-retry'),
+                btnResultClose: document.getElementById('btn-result-close')
+            };
+
+            function formatKeyCode(code) {
+                if (!code) return '---';
+                if (code === 'Space') return 'SPC';
+                if (code === 'ShiftLeft') return 'L-SHF';
+                if (code === 'ShiftRight') return 'R-SHF';
+                if (code.startsWith('Key')) return code.slice(3);
+                if (code.startsWith('Digit')) return code.slice(5);
+                return code.slice(0, 6).toUpperCase();
+            }
+
+            function getModeKey() {
+                return `${state.totalQuestions}q_${state.notesMin}-${state.notesMax}_${state.scratchMode}`;
+            }
+
+            function loadStorage() {
+                try {
+                    const savedConfig = localStorage.getItem(STORAGE_KEY_CONFIG);
+                    if (savedConfig) {
+                        state.keyMap = { ...DEFAULT_KEY_MAP, ...JSON.parse(savedConfig) };
+                    }
+                    const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+                    if (savedSettings) {
+                        const s = JSON.parse(savedSettings);
+                        if (s.side === '1P' || s.side === '2P') state.side = s.side;
+                        if (typeof s.notesMin === 'number') state.notesMin = Math.min(7, Math.max(1, s.notesMin));
+                        if (typeof s.notesMax === 'number') state.notesMax = Math.min(7, Math.max(1, s.notesMax));
+                        if (state.notesMin > state.notesMax) state.notesMax = state.notesMin;
+                        if (['include', 'exclude', 'require'].includes(s.scratchMode)) state.scratchMode = s.scratchMode;
+                        if ([10, 20, 30].includes(s.totalQuestions)) state.totalQuestions = s.totalQuestions;
+                        if (typeof s.soundEnabled === 'boolean') state.soundEnabled = s.soundEnabled;
+                    }
+                    const savedBest = localStorage.getItem(STORAGE_KEY_BEST);
+                    if (savedBest) state.bestScores = JSON.parse(savedBest);
+                } catch (_) {}
+            }
+
+            function saveSettings() {
+                try {
+                    localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify({
+                        side: state.side,
+                        notesMin: state.notesMin,
+                        notesMax: state.notesMax,
+                        scratchMode: state.scratchMode,
+                        totalQuestions: state.totalQuestions,
+                        soundEnabled: state.soundEnabled
+                    }));
+                } catch (_) {}
+            }
+
+            function saveConfig() {
+                try {
+                    localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(state.keyMap));
+                } catch (_) {}
+            }
+
+            function saveBest() {
+                try {
+                    localStorage.setItem(STORAGE_KEY_BEST, JSON.stringify(state.bestScores));
+                } catch (_) {}
+            }
+
+            function updateKeyLabels() {
+                ALL_INPUTS.forEach(input => {
+                    const text = formatKeyCode(state.keyMap[input]);
+                    const lbl = document.getElementById(`label-${input}`);
+                    if (lbl) lbl.textContent = text;
+                    const cfgLbl = document.getElementById(`cfg-label-${input}`);
+                    if (cfgLbl) cfgLbl.textContent = text;
+                });
+            }
+
+            function updateBestDisplay() {
+                const best = state.bestScores[getModeKey()];
+                el.statBest.textContent = best ? `${best.toFixed(3)}s` : '--.--';
+            }
+
+            function updateProgressDisplay() {
+                el.statProgress.innerHTML = `${state.currentQuestion} <span class="text-sm text-slate-500">/ ${state.totalQuestions}</span>`;
+            }
+
+            function applySideLayout() {
+                const is1P = state.side === '1P';
+                [el.deckLayout, el.configDeckLayout].forEach(container => {
+                    if (!container) return;
+                    container.classList.toggle('flex-row', is1P);
+                    container.classList.toggle('flex-row-reverse', !is1P);
+                });
+                el.configSideBadge.textContent = state.side;
+            }
+
+            function syncSettingsUI() {
+                document.querySelectorAll('.side-btn').forEach(b => {
+                    const active = b.dataset.side === state.side;
+                    b.className = `side-btn flex-1 py-1.5 font-bold ${
+                        active ? 'bg-[#000080] text-white border border-black' : 'bg-[#d4d0c8] text-black hover:bg-[#e8e5dd] border border-gray-500'
+                    }`;
+                });
+                el.selectNotesMin.value = String(state.notesMin);
+                el.selectNotesMax.value = String(state.notesMax);
+                document.querySelectorAll('.scratch-btn').forEach(b => {
+                    const active = b.dataset.scratch === state.scratchMode;
+                    b.className = `scratch-btn flex-1 py-1.5 font-bold ${
+                        active ? 'bg-[#000080] text-white border border-black' : 'bg-[#d4d0c8] text-black hover:bg-[#e8e5dd] border border-gray-500'
+                    }`;
+                });
+                document.querySelectorAll('.count-btn').forEach(b => {
+                    const active = Number(b.dataset.count) === state.totalQuestions;
+                    b.className = `count-btn flex-1 py-1.5 font-bold ${
+                        active ? 'bg-[#000080] text-white border border-black' : 'bg-[#d4d0c8] text-black hover:bg-[#e8e5dd] border border-gray-500'
+                    }`;
+                });
+                el.soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
+                el.btnSound.classList.toggle('text-black', state.soundEnabled);
+                el.btnSound.classList.toggle('text-gray-500', !state.soundEnabled);
+            }
+
+            function renderTargets() {
+                ALL_INPUTS.forEach(input => {
+                    const note = document.getElementById(`note-${input}`);
+                    if (!note) return;
+                    note.classList.toggle('is-active', state.targetSet.has(input));
+                });
+            }
+
+            function renderPressed() {
+                ALL_INPUTS.forEach(input => {
+                    const pad = document.getElementById(`pad-${input}`);
+                    if (!pad) return;
+                    pad.classList.toggle('is-pressed', state.pressedSet.has(input));
+                });
+            }
+
+            function generateQuestion() {
+                const count = Math.floor(Math.random() * (state.notesMax - state.notesMin + 1)) + state.notesMin;
+                let attempts = 0;
+                let nextSet = new Set();
+                let nextKey = '';
+
+                do {
+                    nextSet = new Set();
+                    let remaining = count;
+
+                    if (state.scratchMode === 'require') {
+                        nextSet.add('scratch');
+                        remaining = Math.max(0, count - 1);
+                    } else if (state.scratchMode === 'include' && count <= 7) {
+                        if (Math.random() < 0.35) {
+                            nextSet.add('scratch');
+                            remaining = Math.max(0, count - 1);
+                        }
+                    }
+
+                    const pool = [...KEYS_ONLY];
+                    for (let i = pool.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [pool[i], pool[j]] = [pool[j], pool[i]];
+                    }
+                    for (let i = 0; i < remaining && i < pool.length; i++) {
+                        nextSet.add(pool[i]);
+                    }
+
+                    nextKey = [...nextSet].sort().join(',');
+                    attempts++;
+                } while (nextKey === state.prevTargetKey && attempts < 12);
+
+                state.targetSet = nextSet;
+                state.prevTargetKey = nextKey;
+                renderTargets();
+            }
+
+            function triggerFlash() {
+                el.flashOverlay.classList.remove('animate-flash-correct');
+                void el.flashOverlay.offsetWidth;
+                el.flashOverlay.classList.add('animate-flash-correct');
+            }
+
+            function checkExactMatch() {
+                if (state.phase !== 'playing') return;
+                if (state.pressedSet.size === 0) return;
+
+                for (const key of state.pressedSet) {
+                    if (!state.targetSet.has(key)) {
+                        state.missCount++;
+                        el.statMiss.textContent = String(state.missCount);
+                        return;
+                    }
+                }
+
+                if (state.pressedSet.size === state.targetSet.size) {
+                    sfx.correct();
+                    triggerFlash();
+                    state.currentQuestion++;
+                    updateProgressDisplay();
+
+                    // 正解時の押しっぱなしによる次問題の誤判定を確実に防止
+                    state.pressedSet.clear();
+                    renderPressed();
+
+                    if (state.currentQuestion >= state.totalQuestions) {
+                        finishGame();
+                    } else {
+                        generateQuestion();
+                    }
+                }
+            }
+
+            function updateTimer() {
+                if (state.phase !== 'playing') return;
+                const elapsed = (performance.now() - state.startTime) / 1000;
+                el.statTime.innerHTML = `${elapsed.toFixed(3)}<span class="text-xs ml-0.5">s</span>`;
+                state.timerRafId = requestAnimationFrame(updateTimer);
+            }
+
+            function resetSessionVisuals() {
+                if (state.countdownTimer) {
+                    clearInterval(state.countdownTimer);
+                    state.countdownTimer = null;
+                }
+                if (state.timerRafId) {
+                    cancelAnimationFrame(state.timerRafId);
+                    state.timerRafId = null;
+                }
+                state.targetSet.clear();
+                state.pressedSet.clear();
+                state.prevTargetKey = '';
+                renderTargets();
+                renderPressed();
+            }
+
+            function showTitleScreen() {
+                resetSessionVisuals();
+                state.phase = 'idle';
+                el.overlay.classList.remove('hidden');
+                el.countdownNum.classList.add('hidden');
+                el.startPrompt.classList.remove('hidden');
+                el.resultModal.classList.add('hidden');
+                el.resultModal.classList.remove('flex');
+                el.titleScreen.classList.remove('hidden');
+                el.titleScreen.classList.add('flex');
+                syncSettingsUI();
+            }
+
+            function startGame() {
+                ensureAudio();
+                resetSessionVisuals();
+
+                el.titleScreen.classList.add('hidden');
+                el.titleScreen.classList.remove('flex');
+                el.resultModal.classList.add('hidden');
+                el.resultModal.classList.remove('flex');
+
+                state.phase = 'countdown';
+                state.currentQuestion = 0;
+                state.missCount = 0;
+                updateProgressDisplay();
+                el.statMiss.textContent = '0';
+                el.statTime.innerHTML = `0.000<span class="text-xs ml-0.5">s</span>`;
+
+                el.overlay.classList.remove('hidden');
+                el.startPrompt.classList.add('hidden');
+                el.countdownNum.classList.remove('hidden');
+
+                let count = 3;
+                el.countdownNum.textContent = String(count);
+                sfx.countdown();
+
+                state.countdownTimer = setInterval(() => {
+                    count--;
+                    if (count > 0) {
+                        el.countdownNum.textContent = String(count);
+                        sfx.countdown();
+                    } else {
+                        clearInterval(state.countdownTimer);
+                        state.countdownTimer = null;
+                        sfx.go();
+                        el.overlay.classList.add('hidden');
+                        el.countdownNum.classList.add('hidden');
+                        state.phase = 'playing';
+                        state.startTime = performance.now();
+                        generateQuestion();
+                        updateTimer();
+                    }
+                }, 650);
+            }
+
+            function finishGame() {
+                const elapsed = (performance.now() - state.startTime) / 1000;
+                if (state.timerRafId) {
+                    cancelAnimationFrame(state.timerRafId);
+                    state.timerRafId = null;
+                }
+                state.phase = 'result';
+                state.targetSet.clear();
+                renderTargets();
+                sfx.clear();
+
+                const avgMs = Math.round((elapsed * 1000) / state.totalQuestions);
+                const modeKey = getModeKey();
+                const prevBest = state.bestScores[modeKey];
+                let isNewBest = false;
+                if (!prevBest || elapsed < prevBest) {
+                    state.bestScores[modeKey] = elapsed;
+                    saveBest();
+                    isNewBest = true;
+                }
+                updateBestDisplay();
+
+                const scratchLabelMap = { include: '皿含む', exclude: '皿なし', require: '皿必須' };
+                el.resModeLabel.textContent = `${state.side} / ${state.notesMin}〜${state.notesMax}鍵 / ${scratchLabelMap[state.scratchMode]} / ${state.totalQuestions}問`;
+                el.resTime.textContent = `${elapsed.toFixed(3)}s`;
+                el.resAvg.textContent = `${avgMs} ms`;
+                el.resMiss.textContent = String(state.missCount);
+                el.resultNewBest.classList.toggle('hidden', !isNewBest);
+
+                el.resultModal.classList.remove('hidden');
+                el.resultModal.classList.add('flex');
+            }
+
+            function findInputByKeyCode(code) {
+                for (const input of ALL_INPUTS) {
+                    if (state.keyMap[input] === code) return input;
+                }
+                return null;
+            }
+
+            function renderConfigList() {
+                ALL_INPUTS.forEach(input => {
+                    const pad = document.getElementById(`cfg-pad-${input}`);
+                    const lbl = document.getElementById(`cfg-label-${input}`);
+                    const isWaiting = state.waitingConfigInput === input;
+                    if (pad) pad.classList.toggle('is-waiting', isWaiting);
+                    if (lbl) lbl.textContent = isWaiting ? 'KEY...' : formatKeyCode(state.keyMap[input]);
+                });
+
+                if (state.waitingConfigInput) {
+                    const targetName = state.waitingConfigInput === 'scratch' ? '皿 (SCRATCH)' : `${state.waitingConfigInput}鍵`;
+                    el.configGuideText.innerHTML = `<span class="text-neonMagenta font-bold animate-pulse">【${targetName}】</span> に割り当てるキーボードのキーを押してください（Esc でキャンセル）`;
+                } else {
+                    el.configGuideText.innerHTML = `割り当てを変更したい<span class="text-neonCyan font-bold">鍵盤または皿</span>をクリックし、設定したいキーを押してください（<kbd class="px-1 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px]">Esc</kbd> でキャンセル）。`;
+                }
+            }
+
+            function openConfigModal() {
+                state.waitingConfigInput = null;
+                applySideLayout();
+                renderConfigList();
+                el.configModal.classList.remove('hidden');
+                el.configModal.classList.add('flex');
+            }
+
+            function closeConfigModal() {
+                state.waitingConfigInput = null;
+                renderConfigList();
+                el.configModal.classList.add('hidden');
+                el.configModal.classList.remove('flex');
+            }
+
+            // キーボード入力
+            window.addEventListener('keydown', (e) => {
+                if (state.waitingConfigInput) {
+                    e.preventDefault();
+                    if (e.code === 'Escape') {
+                        state.waitingConfigInput = null;
+                        renderConfigList();
+                        return;
+                    }
+                    for (const inp of ALL_INPUTS) {
+                        if (inp !== state.waitingConfigInput && state.keyMap[inp] === e.code) {
+                            state.keyMap[inp] = '';
+                        }
+                    }
+                    state.keyMap[state.waitingConfigInput] = e.code;
+                    state.waitingConfigInput = null;
+                    saveConfig();
+                    updateKeyLabels();
+                    renderConfigList();
+                    return;
+                }
+
+                if (e.code === 'Enter' && !e.repeat) {
+                    if (!el.configModal.classList.contains('hidden')) return;
+                    if (state.phase === 'idle' || state.phase === 'result') {
+                        e.preventDefault();
+                        startGame();
+                        return;
+                    }
+                }
+
+                if (e.repeat) return;
+                const input = findInputByKeyCode(e.code);
+                if (!input) return;
+
+                if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                    e.preventDefault();
+                }
+
+                if (!state.pressedSet.has(input)) {
+                    state.pressedSet.add(input);
+                    sfx.tap();
+                    renderPressed();
+                    checkExactMatch();
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if (state.waitingConfigInput) return;
+                const input = findInputByKeyCode(e.code);
+                if (!input) return;
+                state.pressedSet.delete(input);
+                renderPressed();
+            });
+
+            window.addEventListener('blur', () => {
+                state.pressedSet.clear();
+                renderPressed();
+            });
+
+            // タッチ・マウス操作
+            ALL_INPUTS.forEach(input => {
+                const pad = document.getElementById(`pad-${input}`);
+                if (pad) {
+                    pad.addEventListener('pointerdown', (e) => {
+                        e.preventDefault();
+                        if (!state.pressedSet.has(input)) {
+                            state.pressedSet.add(input);
+                            sfx.tap();
+                            renderPressed();
+                            checkExactMatch();
+                        }
+                    });
+                    const release = () => {
+                        state.pressedSet.delete(input);
+                        renderPressed();
+                    };
+                    pad.addEventListener('pointerup', release);
+                    pad.addEventListener('pointerleave', release);
+                    pad.addEventListener('pointercancel', release);
+                }
+
+                const cfgPad = document.getElementById(`cfg-pad-${input}`);
+                if (cfgPad) {
+                    cfgPad.addEventListener('click', () => {
+                        state.waitingConfigInput = state.waitingConfigInput === input ? null : input;
+                        renderConfigList();
+                    });
+                }
+            });
+
+            // ボタンイベント
+            el.btnTitleStart.addEventListener('click', startGame);
+            el.btnTitleConfig.addEventListener('click', openConfigModal);
+            el.btnToTitle.addEventListener('click', showTitleScreen);
+            el.btnStart.addEventListener('click', startGame);
+            el.btnRetry.addEventListener('click', startGame);
+            el.btnResultClose.addEventListener('click', showTitleScreen);
+
+            el.btnSound.addEventListener('click', () => {
+                state.soundEnabled = !state.soundEnabled;
+                saveSettings();
+                syncSettingsUI();
+            });
+
+            el.btnCloseConfig.addEventListener('click', closeConfigModal);
+            el.btnDoneConfig.addEventListener('click', closeConfigModal);
+            el.btnResetConfig.addEventListener('click', () => {
+                state.keyMap = { ...DEFAULT_KEY_MAP };
+                state.waitingConfigInput = null;
+                saveConfig();
+                updateKeyLabels();
+                renderConfigList();
+            });
+
+            // 設定イベント
+            document.querySelectorAll('.side-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.side = btn.dataset.side;
+                    saveSettings();
+                    syncSettingsUI();
+                    applySideLayout();
+                });
+            });
+            el.selectNotesMin.addEventListener('change', () => {
+                state.notesMin = Number(el.selectNotesMin.value);
+                if (state.notesMin > state.notesMax) state.notesMax = state.notesMin;
+                saveSettings();
+                syncSettingsUI();
+                updateBestDisplay();
+            });
+            el.selectNotesMax.addEventListener('change', () => {
+                state.notesMax = Number(el.selectNotesMax.value);
+                if (state.notesMax < state.notesMin) state.notesMin = state.notesMax;
+                saveSettings();
+                syncSettingsUI();
+                updateBestDisplay();
+            });
+            document.querySelectorAll('.scratch-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.scratchMode = btn.dataset.scratch;
+                    saveSettings();
+                    syncSettingsUI();
+                    updateBestDisplay();
+                });
+            });
+            document.querySelectorAll('.count-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.totalQuestions = Number(btn.dataset.count);
+                    saveSettings();
+                    syncSettingsUI();
+                    updateProgressDisplay();
+                    updateBestDisplay();
+                });
+            });
+
+            // スクリーンショット保存（結果エリアのみ）
+            el.btnScreenshot.addEventListener('click', async () => {
+                const originalText = el.btnScreenshot.innerHTML;
+                try {
+                    el.btnScreenshot.innerHTML = '保存中...';
+                    const canvas = await html2canvas(el.resultCaptureArea, {
+                        backgroundColor: '#0b101e',
+                        scale: 2
+                    });
+                    const link = document.createElement('a');
+                    link.download = `flash-daken-result-${Date.now()}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                } catch (_) {
+                    el.btnScreenshot.innerHTML = '保存に失敗しました';
+                } finally {
+                    setTimeout(() => { el.btnScreenshot.innerHTML = originalText; }, 1000);
+                }
+            });
+
+            // 初期化
+            loadStorage();
+            syncSettingsUI();
+            updateKeyLabels();
+            applySideLayout();
+            updateProgressDisplay();
+            updateBestDisplay();
+        })();
+    </script>
+</body>
+</html>
